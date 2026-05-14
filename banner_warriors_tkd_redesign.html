@@ -1,0 +1,2352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sistema de Gestión Deportivo · Club Warriors TKD</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+<script src="./vendor/lucide.min.js"></script>
+<script src="./vendor/html2canvas.min.js"></script>
+<script src="./vendor/jspdf.umd.min.js"></script>
+
+<style>
+  :root {
+    --bg:            #ffffff;
+    --bg-deep:       #f0f3f8;
+    --surface:       #ffffff;
+    --surface-alt:   #f6f8fb;
+    --surface-warm:  #fafafd;
+    --border:        rgba(20,30,55,0.12);
+    --border-strong: rgba(20,30,55,0.24);
+
+    --crimson:       #1e3a5f;
+    --crimson-deep:  #142544;
+    --crimson-soft:  rgba(30,58,95,0.14);
+
+    --gold:          #a87b1a;
+    --gold-soft:     #b8901f;
+
+    --cream:         #1f1c18;
+    --muted:         #7a7468;
+    --muted-strong:  #524c42;
+
+    --steel:         #475569;
+
+    --green:         #4f7a2f;
+    --red-mark:      #a83a2c;
+
+    --ink-light:     #f5f1e8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    min-height: 100vh;
+    background: #ffffff;
+    overflow-x: hidden;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--cream);
+    font-size: 18px;
+  }
+
+  .stage {
+    width: 100vw;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 16px 0;
+  }
+
+  /* ---------- POSTER CANVAS 1440 x 1920 (3:4 — prints at 90cm x 120cm) ---------- */
+  .poster {
+    position: relative;
+    width: 1440px;
+    height: 1920px;
+    background:
+      radial-gradient(ellipse 780px 420px at 50% -60px, rgba(30,58,95,0.14), transparent 65%),
+      radial-gradient(ellipse 900px 560px at 80% 100%, rgba(20,37,68,0.08), transparent 60%),
+      var(--bg);
+    overflow: hidden;
+    transform-origin: top center;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.18);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Asymmetric diagonal sports-kit band */
+  .poster::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(
+        112deg,
+        transparent 0%,
+        transparent 18%,
+        rgba(30,58,95,0.05) 18%,
+        rgba(30,58,95,0.05) 21%,
+        transparent 21%,
+        transparent 78%,
+        rgba(212,168,71,0.05) 78%,
+        rgba(212,168,71,0.05) 80%,
+        transparent 80%
+      );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Paper grain texture via SVG noise */
+  .poster::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.20  0 0 0 0 0.18  0 0 0 0 0.16  0 0 0 0.06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    opacity: 0.45;
+    mix-blend-mode: multiply;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* ---------- HEADER ---------- */
+  /* Event banner strip above header */
+  .event-strip {
+    position: relative;
+    padding: 9px 56px;
+    background: linear-gradient(90deg, var(--crimson-deep) 0%, var(--crimson) 55%, var(--crimson-deep) 100%);
+    color: var(--ink-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    text-align: center;
+    z-index: 3;
+    border-bottom: 2px solid var(--gold);
+  }
+  .event-strip::before,
+  .event-strip::after {
+    content: "";
+    width: 60px;
+    height: 2px;
+    background: var(--gold);
+    flex-shrink: 0;
+  }
+  .event-strip .event-roman {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 34px;
+    line-height: 1;
+    color: var(--gold);
+    letter-spacing: 0.08em;
+  }
+  .event-strip .event-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    line-height: 1.1;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+  }
+  .event-strip .event-acronym {
+    color: var(--gold);
+    letter-spacing: 0.18em;
+  }
+
+  .header {
+    position: relative;
+    padding: 14px 56px 12px;
+    border-bottom: 1px solid var(--border);
+    z-index: 2;
+  }
+
+  /* Crimson/gold bi-tone rule under header instead of glow */
+  .header::after {
+    content: "";
+    position: absolute;
+    bottom: -1px; left: 60px;
+    width: calc(100% - 120px);
+    height: 2px;
+    background: linear-gradient(90deg, var(--crimson) 0%, var(--crimson) 42%, transparent 42%, transparent 58%, var(--gold) 58%, var(--gold) 100%);
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 32px;
+  }
+
+  .header-logo {
+    width: 150px;
+    height: auto;
+    flex-shrink: 0;
+  }
+
+  .header-text { flex: 1; }
+
+  .header .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-weight: 400;
+    font-size: 17px;
+    letter-spacing: 0.30em;
+    color: var(--crimson);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .header .eyebrow::before {
+    content: "";
+    width: 36px;
+    height: 2px;
+    background: var(--crimson);
+    display: inline-block;
+  }
+
+  .header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-weight: 400;
+    font-size: 58px;
+    line-height: 0.94;
+    color: var(--cream);
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+  }
+
+  .header h1 .accent-line {
+    display: block;
+    color: var(--gold);
+    font-size: 32px;
+    letter-spacing: 0.06em;
+    margin-top: 4px;
+  }
+
+  .header .meta {
+    margin-top: 8px;
+    display: flex;
+    justify-content: flex-start;
+    gap: 22px;
+    color: var(--muted-strong);
+    font-size: 14px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+  }
+  .header .meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .header .meta .mark {
+    display: inline-block;
+    width: 16px;
+    height: 2px;
+    background: var(--gold);
+  }
+
+  /* Presenters strip below meta keywords */
+  .header .presenters {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .header .presenters .presenters-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 15px;
+    letter-spacing: 0.26em;
+    color: var(--gold);
+    text-transform: uppercase;
+    padding-right: 12px;
+    border-right: 1px solid var(--border-strong);
+  }
+  .header .presenters .presenter-name {
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--cream);
+    letter-spacing: 0.01em;
+  }
+  .header .presenters .presenter-sep {
+    color: var(--crimson);
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  /* ---------- MAIN GRID — three parallel columns of cards ---------- */
+  .main {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    padding: 3px 6px 3px;
+    display: grid;
+    /* minmax(0, 1fr) — not plain 1fr — so the tracks DON'T grow to fit
+       oversized item boxes. fitMainCols() sets per-col widths larger than
+       a track when it scales a column down; a plain 1fr (= minmax(auto,
+       1fr)) would inflate that track to match, leaving empty track space
+       beside the visually scaled column and looking like a big inter-col
+       gap. minmax(0,1fr) locks the tracks at equal 1/3 splits. */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 2px;
+    z-index: 2;
+    overflow: hidden;
+  }
+  .main-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  /* ---------- CARD ---------- */
+  .card {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 18px 8px 20px;
+    overflow: hidden;
+  }
+
+  .card.accent-left    { border-left: 3px solid var(--crimson); }
+  .card.surface-alt    { background: var(--surface-alt); }
+  .card.surface-warm   { background: var(--surface-warm); }
+
+  /* Faint oversize numeral watermark */
+  .card .numeral {
+    position: absolute;
+    top: -22px;
+    right: -8px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 130px;
+    line-height: 1;
+    color: rgba(31,28,24,0.045);
+    pointer-events: none;
+    user-select: none;
+    z-index: 0;
+  }
+
+  .card.span-2 { grid-column: 1 / -1; }
+
+  /* Parallelogram badge */
+  .badge {
+    position: absolute;
+    top: 8px;
+    left: -1px;
+    height: 22px;
+    min-width: 52px;
+    padding: 0 16px 0 14px;
+    background: var(--crimson);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+    color: var(--ink-light);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    letter-spacing: 0.12em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 7px;
+    z-index: 3;
+  }
+  .badge .num { font-size: 18px; color: var(--ink-light); line-height: 1; }
+  .badge .tick { width: 7px; height: 2px; background: var(--gold); }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 24px 0 6px;
+    padding-top: 0;
+  }
+
+  .card-header .icon {
+    width: 26px; height: 26px;
+    color: var(--gold);
+    flex-shrink: 0;
+  }
+  .card-header .icon svg { width: 100%; height: 100%; }
+
+  .card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-weight: 400;
+    font-size: 30px;
+    color: var(--cream);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+
+  .card-title small {
+    display: block;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: var(--muted-strong);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    font-weight: 500;
+    margin-top: 4px;
+  }
+
+  .tag {
+    margin-left: auto;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    color: var(--steel);
+    text-transform: uppercase;
+    letter-spacing: 0.24em;
+    border: 1px solid rgba(71,85,105,0.45);
+    padding: 4px 11px 3px;
+    border-radius: 2px;
+  }
+
+  /* ---------- TEXT ---------- */
+  .lead {
+    font-size: 17px;
+    line-height: 1.42;
+    color: var(--cream);
+  }
+  .lead strong {
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  .feature-list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 16px;
+    margin-top: 8px;
+  }
+  .feature-list li {
+    font-size: 15.5px;
+    color: var(--cream);
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    line-height: 1.32;
+  }
+  .feature-list li::before {
+    content: "";
+    width: 14px;
+    height: 2px;
+    background: var(--crimson);
+    flex-shrink: 0;
+    transform: translateY(-3px);
+  }
+
+  /* ---------- SECTION 1 split — image stacked on top, text below ---------- */
+  .split {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .split > div:last-child { order: -1; }
+
+  .product-shot {
+    border: 1px solid var(--border-strong);
+    border-radius: 2px;
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    box-shadow:
+      0 8px 26px rgba(0,0,0,0.16),
+      0 0 0 6px rgba(30,58,95,0.10);
+    background: var(--surface);
+    display: block;
+    margin: 0 auto;
+  }
+
+  .product-shot.tilt-left {
+    transform: perspective(900px) rotateY(-3deg);
+    max-height: 175px;
+  }
+  .product-shot.tilt-right {
+    transform: perspective(900px) rotateY(3deg);
+    max-height: 175px;
+  }
+
+  /* ---------- FLOW chips with crimson underline ---------- */
+  .flow {
+    counter-reset: flowc;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 0;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+  .flow .step {
+    flex: 1;
+    text-align: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-weight: 400;
+    font-size: 16px;
+    color: var(--cream);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    padding: 3px 4px 4px;
+    border: none;
+    border-bottom: 2px solid var(--crimson);
+    background: transparent;
+    border-radius: 0;
+    position: relative;
+  }
+  .flow .step::before {
+    counter-increment: flowc;
+    content: counter(flowc, decimal-leading-zero);
+    display: block;
+    font-size: 13px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    margin-bottom: 2px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+  }
+  .flow .arrow {
+    color: var(--crimson);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 21px;
+    font-weight: 400;
+    padding: 0 4px;
+    align-self: flex-end;
+    padding-bottom: 5px;
+  }
+
+  /* ---------- SECTION 2: BEFORE/AFTER diagonal ---------- */
+  .ba-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    margin-top: 10px;
+    border-radius: 2px;
+    overflow: hidden;
+    position: relative;
+  }
+  .ba-col {
+    padding: 9px 22px 11px;
+    position: relative;
+  }
+  .ba-col.before {
+    background: rgba(184,74,60,0.10);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 44px) 100%, 0 100%);
+    padding-right: 64px;
+  }
+  .ba-col.after {
+    background: rgba(107,155,69,0.10);
+    clip-path: polygon(44px 0, 100% 0, 100% 100%, 0 100%);
+    padding-left: 64px;
+    margin-left: -44px;
+  }
+  .ba-col h4 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-weight: 400;
+    font-size: 22px;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .ba-col.before h4 { color: var(--red-mark); }
+  .ba-col.after  h4 { color: var(--green); }
+  .ba-col .tagline {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.24em;
+    margin-bottom: 5px;
+    display: block;
+  }
+  .ba-col ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .ba-col li {
+    font-size: 15.5px;
+    line-height: 1.32;
+    color: var(--cream);
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .ba-col.before li::before {
+    content: "—";
+    color: var(--red-mark);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .ba-col.after li::before {
+    content: "+";
+    color: var(--green);
+    font-weight: 700;
+    flex-shrink: 0;
+    font-size: 21px;
+    transform: translateY(1px);
+  }
+
+  /* ---------- SECTION 3: Objetivos ---------- */
+  .obj-block {
+    margin-bottom: 10px;
+  }
+  .obj-block:last-child { margin-bottom: 0; }
+
+  .obj-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-weight: 400;
+    font-size: 15px;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.26em;
+    padding-left: 24px;
+    position: relative;
+    margin: 0 0 6px;
+  }
+  .obj-label::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 16px;
+    height: 2px;
+    background: var(--crimson);
+    transform: translateY(-50%);
+  }
+
+  .obj-general-text {
+    font-size: 16px;
+    line-height: 1.4;
+    color: var(--cream);
+    padding-left: 24px;
+  }
+
+  .obj-split {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .obj-split > div:last-child { order: -1; }
+
+  .obj-list {
+    counter-reset: objc;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .obj-list li {
+    counter-increment: objc;
+    position: relative;
+    padding: 6px 10px 7px 48px;
+    border-bottom: 1px solid var(--border);
+    font-size: 15.5px;
+    line-height: 1.36;
+    color: var(--cream);
+    background: transparent;
+  }
+  .obj-list li::before {
+    content: counter(objc, decimal-leading-zero);
+    position: absolute;
+    left: 0;
+    top: 4px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    color: var(--gold);
+    letter-spacing: 0.04em;
+  }
+  .obj-list li::after {
+    content: "";
+    position: absolute;
+    left: 34px;
+    top: 9px;
+    width: 2px;
+    height: 14px;
+    background: var(--crimson);
+  }
+
+  /* ---------- SECTION 4: Marco Teórico ---------- */
+  .topics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .topic-chip {
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--gold);
+    padding: 9px 12px;
+    font-size: 16px;
+    color: var(--cream);
+    line-height: 1.32;
+  }
+  .topic-chip strong {
+    display: block;
+    color: var(--gold);
+    font-family: 'Bebas Neue', sans-serif;
+    font-weight: 400;
+    font-size: 18px;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    margin-bottom: 4px;
+  }
+
+  /* Antecedentes — 3 research references in a row */
+  .antecedentes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .antecedente-card {
+    background: rgba(30,58,95,0.05);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--crimson);
+    padding: 8px 12px 9px;
+    font-size: 14.5px;
+    color: var(--cream);
+    line-height: 1.32;
+  }
+  .antecedente-card .ant-title {
+    display: block;
+    color: var(--crimson);
+    font-family: 'Bebas Neue', sans-serif;
+    font-weight: 400;
+    font-size: 17px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 4px;
+    line-height: 1.1;
+  }
+  .antecedente-card .ant-tech {
+    display: block;
+    font-size: 13.5px;
+    color: var(--muted-strong);
+    line-height: 1.3;
+  }
+
+  .indicators-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-weight: 400;
+    font-size: 17px;
+    color: var(--crimson);
+    text-transform: uppercase;
+    letter-spacing: 0.28em;
+    margin-bottom: 8px;
+    position: relative;
+    padding-left: 24px;
+  }
+  .indicators-label::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 16px;
+    height: 2px;
+    background: var(--crimson);
+    transform: translateY(-50%);
+  }
+
+  .indicators {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .indicator {
+    text-align: left;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    background: transparent;
+    font-size: 16px;
+    color: var(--cream);
+    line-height: 1.28;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .indicator .mark {
+    display: block;
+    width: 8px; height: 8px;
+    background: var(--crimson);
+    flex-shrink: 0;
+    transform: rotate(45deg);
+  }
+
+  /* ---------- SECTION 5: Metodología XP ---------- */
+  .meth-info p {
+    font-size: 17px;
+    line-height: 1.45;
+    margin-bottom: 5px;
+    color: var(--cream);
+  }
+  .meth-info .pop {
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .meth-info .pop .pill {
+    flex: 1;
+    text-align: left;
+    background: var(--bg-deep);
+    border-top: 2px solid var(--crimson);
+    padding: 8px 12px;
+  }
+  .meth-info .pop .pill strong {
+    display: block;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 37px;
+    color: var(--gold);
+    font-weight: 400;
+    line-height: 0.95;
+  }
+  .meth-info .pop .pill span {
+    display: block;
+    font-size: 15px;
+    color: var(--muted-strong);
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    margin-top: 5px;
+  }
+
+  /* XP horizontal linear phase strip */
+  .xp-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 2px;
+    margin-top: 12px;
+  }
+  .xp-phase {
+    position: relative;
+    padding: 10px 8px 10px 12px;
+    background: var(--bg-deep);
+    border-top: 2px solid var(--crimson);
+  }
+  .xp-phase:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    right: -9px;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    background: var(--bg-deep);
+    border-top: 2px solid var(--crimson);
+    border-right: 2px solid var(--crimson);
+    transform: translateY(-50%) rotate(45deg);
+    z-index: 2;
+  }
+  .xp-phase .phase-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 23px;
+    color: var(--gold);
+    line-height: 1;
+    letter-spacing: 0.04em;
+  }
+  .xp-phase .phase-label {
+    display: block;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 12px;
+    color: var(--cream);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-top: 3px;
+    line-height: 1.1;
+  }
+
+  .xp-principles-label {
+    margin-top: 12px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 17px;
+    color: var(--muted-strong);
+    text-transform: uppercase;
+    letter-spacing: 0.28em;
+    padding-left: 22px;
+    position: relative;
+  }
+  .xp-principles-label::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 14px;
+    height: 2px;
+    background: var(--gold);
+    transform: translateY(-50%);
+  }
+
+  .xp-principles {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .xp-principles .chip {
+    font-family: 'Bebas Neue', sans-serif;
+    font-weight: 400;
+    font-size: 17px;
+    color: var(--cream);
+    border: 1px solid var(--border-strong);
+    padding: 5px 12px 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    background: transparent;
+  }
+  .xp-principles .chip:nth-child(odd) {
+    border-color: rgba(30,58,95,0.45);
+    color: var(--gold-soft);
+  }
+
+  /* ---------- Methodology — Research + Development layout ---------- */
+  .meth-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 22px;
+    margin-top: 6px;
+    align-items: stretch;
+  }
+  .meth-grid > .meth-block { display: flex; flex-direction: column; }
+
+  .meth-block + .meth-block.phases-block {
+    margin-top: 10px;
+  }
+
+  .meth-block-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-weight: 400;
+    font-size: 22px;
+    color: var(--crimson);
+    text-transform: uppercase;
+    letter-spacing: 0.26em;
+    padding-left: 24px;
+    position: relative;
+    margin-bottom: 10px;
+  }
+  .meth-block-label::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 14px;
+    height: 2px;
+    background: var(--crimson);
+    transform: translateY(-50%);
+  }
+
+  .meth-dev-intro {
+    font-size: 16.5px;
+    line-height: 1.46;
+    color: var(--cream);
+    margin: 0 0 10px;
+  }
+  .meth-dev-intro strong {
+    color: var(--gold);
+    font-weight: 700;
+  }
+  .meth-dev-intro em {
+    color: var(--crimson);
+    font-style: italic;
+    font-weight: 600;
+  }
+
+  /* XP detailed phases grid — 3-column layout (7 phases → 2 rows + spanning final) */
+  .xp-phases {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    margin-top: 6px;
+  }
+  .xp-phase-card {
+    position: relative;
+    background: var(--bg-deep);
+    border-top: 3px solid var(--crimson);
+    padding: 9px 13px 10px;
+    display: flex;
+    flex-direction: column;
+  }
+  .xp-phase-card.completed {
+    background: rgba(79,122,47,0.10);
+    border-top-color: var(--green);
+  }
+  .xp-phase-card .xp-phase-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .xp-phase-card .phase-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 30px;
+    color: var(--gold);
+    line-height: 1;
+    letter-spacing: 0.04em;
+  }
+  .xp-phase-card .phase-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    color: var(--cream);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    line-height: 1.05;
+  }
+  .xp-phase-card.completed .phase-num { color: var(--green); }
+  .xp-phase-card.completed .phase-label { color: var(--green); }
+
+  .xp-phase-bullets {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .xp-phase-bullets li {
+    font-size: 15px;
+    line-height: 1.34;
+    color: var(--cream);
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+  }
+  .xp-phase-bullets li::before {
+    content: "";
+    width: 10px;
+    height: 2px;
+    background: var(--crimson);
+    flex-shrink: 0;
+    transform: translateY(-3px);
+  }
+  .xp-phase-card.completed .xp-phase-bullets li::before {
+    background: var(--green);
+  }
+  /* Final card (Cierre) spans the last row to balance the 3-col grid */
+  .xp-phases > .xp-phase-card:last-child {
+    grid-column: span 3;
+  }
+  .xp-phases > .xp-phase-card:last-child .xp-phase-bullets {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+  }
+
+  /* Status banner — current project state */
+  .meth-status {
+    margin-top: 12px;
+    padding: 10px 18px;
+    background: rgba(79,122,47,0.12);
+    border-left: 3px solid var(--green);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .meth-status .status-icon {
+    width: 22px;
+    height: 22px;
+    color: var(--green);
+    flex-shrink: 0;
+  }
+  .meth-status .status-icon svg { width: 100%; height: 100%; }
+  .meth-status .status-tag {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    color: var(--green);
+    text-transform: uppercase;
+    letter-spacing: 0.26em;
+    margin-bottom: 3px;
+  }
+  .meth-status p {
+    font-size: 17px;
+    line-height: 1.42;
+    color: var(--cream);
+  }
+  .meth-status p strong {
+    color: var(--green);
+    font-weight: 700;
+  }
+
+  /* ---------- SECTION 2 — Justification stats strip ---------- */
+  .ba-stats {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+  .ba-stat {
+    position: relative;
+    background: var(--bg-deep);
+    border-left: 3px solid var(--gold);
+    padding: 7px 12px 8px;
+  }
+  .ba-stat strong {
+    display: block;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 30px;
+    color: var(--crimson);
+    line-height: 1;
+    letter-spacing: 0.02em;
+    font-weight: 400;
+  }
+  .ba-stat .ba-stat-label {
+    display: block;
+    font-size: 13.5px;
+    color: var(--muted-strong);
+    margin-top: 4px;
+    line-height: 1.28;
+  }
+
+  /* ---------- SECTION 4 — Global context stats + antecedentes ---------- */
+  .ctx-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-top: 10px;
+    margin-bottom: 10px;
+  }
+  .ctx-stat {
+    background: rgba(30,58,95,0.05);
+    border-top: 2px solid var(--crimson);
+    padding: 7px 10px 8px;
+    text-align: left;
+  }
+  .ctx-stat strong {
+    display: block;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    color: var(--gold);
+    line-height: 1;
+    letter-spacing: 0.02em;
+    font-weight: 400;
+  }
+  .ctx-stat .ctx-stat-label {
+    display: block;
+    font-size: 12.5px;
+    color: var(--cream);
+    margin-top: 3px;
+    line-height: 1.24;
+  }
+
+  /* ---------- SECTION 1 — Module ribbon ---------- */
+  .module-ribbon {
+    margin-top: 6px;
+    padding: 6px 12px;
+    background: rgba(168,123,26,0.10);
+    border-left: 3px solid var(--gold);
+    font-size: 14.5px;
+    color: var(--cream);
+    line-height: 1.32;
+  }
+  .module-ribbon strong {
+    color: var(--gold);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- SECTION 5 — Muestra detail breakdown ---------- */
+  .muestra-detail {
+    margin-top: 6px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .muestra-detail .seg {
+    flex: 1;
+    min-width: 0;
+    background: rgba(30,58,95,0.05);
+    border-bottom: 2px solid var(--crimson);
+    padding: 4px 8px 5px;
+    font-size: 12.5px;
+    line-height: 1.22;
+    color: var(--cream);
+    text-align: center;
+  }
+  .muestra-detail .seg strong {
+    display: block;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 19px;
+    color: var(--gold);
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+
+  /* XP rationale — 2×2 grid that fills dev block height */
+  .xp-rationale {
+    margin-top: 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: 1fr;
+    gap: 6px;
+    flex: 1;
+  }
+  .xp-rationale .why-chip {
+    font-size: 14px;
+    color: var(--cream);
+    background: var(--bg-deep);
+    border-left: 2px solid var(--green);
+    padding: 8px 11px;
+    line-height: 1.25;
+    display: flex;
+    align-items: center;
+  }
+
+  /* ---------- SECTION 6: Resultados ---------- */
+  .results-shots {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-bottom: 12px;
+  }
+  .results-shots figure {
+    margin: 0;
+    text-align: center;
+  }
+  .results-shots img {
+    width: 100%;
+    /* Keep the screenshots at their natural aspect ratio (no crop).
+       fitMainCols() will scale col 3 up to fill its available height,
+       which also enlarges these images via the same transform. */
+    height: auto;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    box-shadow:
+      0 6px 18px rgba(0,0,0,0.14),
+      0 0 0 4px rgba(30,58,95,0.08);
+    display: block;
+  }
+  .results-shots figcaption {
+    margin-top: 4px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 14px;
+    color: var(--crimson);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+  }
+  .results-grid > div {
+    position: relative;
+    padding-left: 20px;
+  }
+  .results-grid > div::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 4px;
+    width: 2px;
+    height: calc(100% - 8px);
+    background: var(--crimson);
+  }
+  .results-grid h4 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-weight: 400;
+    font-size: 22px;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    margin-bottom: 7px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .results-grid ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .results-grid li {
+    font-size: 17px;
+    line-height: 1.38;
+    color: var(--cream);
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .results-grid li::before {
+    content: "›";
+    color: var(--crimson);
+    font-weight: 700;
+    flex-shrink: 0;
+    font-size: 24px;
+    line-height: 1;
+  }
+
+  /* ---------- SECTION 7: Referencias ---------- */
+  .refs-list {
+    counter-reset: refc;
+    list-style: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 22px;
+    margin-top: 4px;
+  }
+  .refs-list li {
+    counter-increment: refc;
+    position: relative;
+    padding: 9px 12px 10px 46px;
+    border-left: 2px solid var(--crimson);
+    background: rgba(30,58,95,0.04);
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--cream);
+  }
+  .refs-list li::before {
+    content: counter(refc, decimal-leading-zero);
+    position: absolute;
+    left: 12px;
+    top: 7px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    color: var(--gold);
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+  .refs-list em {
+    color: var(--crimson);
+    font-style: italic;
+    font-weight: 600;
+  }
+  .refs-list a {
+    color: var(--crimson);
+    text-decoration: none;
+    border-bottom: 1px dotted rgba(30,58,95,0.55);
+    word-break: break-all;
+  }
+
+  /* ---------- FOOTER ---------- */
+  .footer {
+    position: relative;
+    padding: 6px 50px 8px;
+    background: var(--bg-deep);
+    border-top: 1px solid var(--border);
+    z-index: 2;
+  }
+
+  .quote-leader {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 2px;
+  }
+  .quote-leader .rule {
+    width: 40px;
+    height: 1px;
+    background: var(--crimson);
+  }
+  .quote-leader .dash {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    color: var(--gold);
+    letter-spacing: 0.3em;
+  }
+
+  .quote {
+    text-align: center;
+    color: var(--cream);
+    font-family: 'Inter', serif;
+    font-style: italic;
+    font-size: 15px;
+    line-height: 1.32;
+    max-width: 880px;
+    margin: 0 auto 6px;
+    font-weight: 400;
+  }
+  .quote strong {
+    color: var(--gold);
+    font-weight: 600;
+    font-style: normal;
+  }
+
+  .support-label {
+    text-align: center;
+    color: var(--muted);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.36em;
+    margin-bottom: 10px;
+  }
+  .support-label::before,
+  .support-label::after {
+    content: "";
+    display: inline-block;
+    width: 30px;
+    height: 1px;
+    background: var(--border-strong);
+    vertical-align: middle;
+    margin: 0 14px;
+  }
+
+  .logos {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+  }
+  .logos .logo-pill {
+    background: rgba(31,28,24,0.04);
+    border: 1px solid var(--border);
+    padding: 4px 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 170px;
+    height: 56px;
+    border-radius: 2px;
+  }
+  .logos img {
+    object-fit: contain;
+    display: block;
+    filter: grayscale(15%);
+  }
+  .logos img.logo-uniespinal {
+    max-width: 155px;
+    height: auto;
+    max-height: 48px;
+  }
+  .logos img.logo-sentir {
+    max-width: 130px;
+    max-height: 42px;
+  }
+  .logos img.logo-redcolsi {
+    max-width: 155px;
+    height: auto;
+    max-height: 48px;
+  }
+  .logos img.logo-region {
+    max-width: 155px;
+    height: auto;
+    max-height: 48px;
+  }
+
+  /* Keep card content above the faint numeral watermark */
+  .card > *:not(.numeral):not(.badge) { position: relative; z-index: 2; }
+
+  /* ---------- DOWNLOAD PDF BUTTON ---------- */
+  .download-btn {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 200;
+    background: var(--crimson);
+    color: var(--ink-light);
+    border: none;
+    padding: 12px 26px 12px 18px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 17px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.22), 0 0 0 1px rgba(0,0,0,0.12);
+    transition: background 0.18s, transform 0.18s;
+  }
+  .download-btn:hover:not(:disabled) {
+    background: var(--crimson-deep);
+    transform: translateY(-1px);
+  }
+  .download-btn:active:not(:disabled) {
+    transform: translateY(0);
+  }
+  .download-btn:disabled {
+    opacity: 0.7;
+    cursor: wait;
+  }
+  .download-btn svg {
+    width: 17px;
+    height: 17px;
+    stroke-width: 2.2;
+  }
+  .download-btn .tick {
+    width: 10px;
+    height: 2px;
+    background: var(--gold);
+    margin-left: 4px;
+  }
+
+  /* Print Media Styles */
+  @media print {
+    .download-btn { display: none; }
+    .logos {
+      gap: 8px;
+    }
+    .logos .logo-pill {
+      width: 140px;
+      height: 60px;
+      padding: 4px 6px;
+      overflow: hidden;
+    }
+    .logos img.logo-uniespinal {
+      width: 130px;
+      max-height: 50px;
+    }
+    .logos img.logo-sentir {
+      max-width: 110px;
+      max-height: 42px;
+    }
+    .logos img.logo-redcolsi {
+      width: 130px;
+      max-height: 50px;
+    }
+    .logos img.logo-region {
+      width: 130px;
+      max-height: 50px;
+    }
+  }
+
+  /* Flatten 3D transforms during PDF capture — html2canvas renders perspective() */
+  /* unreliably at high scale and produces speckled / multicolor artifacts.        */
+  .pdf-mode .product-shot.tilt-left,
+  .pdf-mode .product-shot.tilt-right {
+    transform: none !important;
+  }
+  /* Avoid heavy box-shadows in capture — they can banding-artifact on large rasters. */
+  .pdf-mode .product-shot {
+    box-shadow: 0 0 0 4px rgba(30,58,95,0.10) !important;
+  }
+  /* Poster outer shadow spills outside the captured rect — kill it for capture. */
+  .pdf-mode.poster,
+  .pdf-mode .poster {
+    box-shadow: none !important;
+  }
+  #poster.pdf-mode { box-shadow: none !important; }
+  /* CSS filter (grayscale) is another html2canvas weak spot — drop it for print. */
+  .pdf-mode .logos img {
+    filter: none !important;
+  }
+
+  .pdf-mode .logos .logo-pill {
+    width: 120px;
+    height: 85px;
+    padding: 4px 6px;
+    overflow: hidden;
+  }
+  .pdf-mode .logos img.logo-uniespinal {
+    width: 110px;
+    max-height: 75px;
+  }
+  .pdf-mode .logos img.logo-sentir {
+    max-width: 95px;
+    max-height: 65px;
+  }
+  .pdf-mode .logos img.logo-redcolsi {
+    width: 110px;
+    max-height: 75px;
+  }
+  .pdf-mode .logos img.logo-region {
+    width: 110px;
+    max-height: 75px;
+  }
+
+  /* ---------- Non-first-column compaction overrides ----------
+   * In the 3-column layout, columns 2 (Sections 3–5) and 3 (Sections 6–7)
+   * are narrower than 1/2 the canvas and host the densest content
+   * (Metodología's 7-phase grid + Referencias). Their natural height
+   * easily exceeds the available space and the .fitMainCols() safety-net
+   * scales them down, making text appear smaller than column 1. These rules
+   * tighten the paddings, gaps, and margins of every column after the
+   * first so the bumped text fits and the auto-fit stops triggering.
+   * (The selector .main-col + .main-col matches any .main-col with a
+   *  preceding .main-col sibling, i.e. both col 2 and col 3.)         */
+  .main > .main-col + .main-col .card {
+    padding: 4px 14px 6px 16px;
+  }
+  .main > .main-col + .main-col .card-header {
+    margin: 22px 0 5px;
+  }
+  .main > .main-col + .main-col .card .numeral {
+    font-size: 110px;
+    top: -18px;
+  }
+
+  /* Section 5 — Metodología */
+  .main > .main-col + .main-col .meth-grid {
+    gap: 16px;
+    margin-top: 4px;
+  }
+  .main > .main-col + .main-col .meth-block + .meth-block.phases-block {
+    margin-top: 8px;
+  }
+  .main > .main-col + .main-col .meth-block-label {
+    margin-bottom: 6px;
+  }
+  .main > .main-col + .main-col .meth-info p {
+    margin-bottom: 3px;
+  }
+  .main > .main-col + .main-col .meth-info .pop {
+    margin-top: 6px;
+  }
+  .main > .main-col + .main-col .meth-info .pop .pill {
+    padding: 6px 10px;
+  }
+  .main > .main-col + .main-col .meth-dev-intro {
+    margin: 0 0 6px;
+  }
+  .main > .main-col + .main-col .xp-principles-label {
+    margin-top: 8px;
+  }
+  .main > .main-col + .main-col .xp-principles {
+    margin-top: 4px;
+    gap: 4px;
+  }
+  .main > .main-col + .main-col .xp-principles .chip {
+    padding: 3px 10px 2px;
+  }
+  .main > .main-col + .main-col .xp-phases {
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .main > .main-col + .main-col .xp-phase-card {
+    padding: 6px 11px 7px;
+  }
+  .main > .main-col + .main-col .xp-phase-card .xp-phase-head {
+    margin-bottom: 4px;
+  }
+  .main > .main-col + .main-col .xp-phase-bullets {
+    gap: 2px;
+  }
+  .main > .main-col + .main-col .xp-phases > .xp-phase-card:last-child .xp-phase-bullets {
+    gap: 3px 22px;
+  }
+  .main > .main-col + .main-col .meth-status {
+    margin-top: 8px;
+    padding: 6px 14px;
+  }
+
+  /* Section 6 — Resultados */
+  .main > .main-col + .main-col .results-grid {
+    gap: 18px;
+  }
+
+  /* Section 7 — Referencias */
+  .main > .main-col + .main-col .refs-list {
+    gap: 5px 16px;
+    margin-top: 2px;
+  }
+  .main > .main-col + .main-col .refs-list li {
+    padding: 6px 11px 7px 42px;
+  }
+
+</style>
+</head>
+
+<body>
+<button class="download-btn" id="downloadBtn" type="button" aria-label="Descargar PDF">
+  <i data-lucide="download"></i>
+  <span id="downloadLabel">Download PDF</span>
+  <span class="tick"></span>
+</button>
+
+<div class="stage" id="stage">
+  <div class="poster" id="poster">
+
+    <!-- ========== EVENT STRIP ========== -->
+    <div class="event-strip">
+      <span class="event-roman">XXIII</span>
+      <span class="event-title">Encuentro Departamental de Semilleros de Investigación <span class="event-acronym">EDESI 2026</span></span>
+    </div>
+
+    <!-- ========== HEADER ========== -->
+    <header class="header">
+      <div class="header-inner">
+        <img class="header-logo" src="./extracted_images/tkd-warriors-logo.png" alt="Club Warriors TKD" />
+        <div class="header-text">
+          <div class="eyebrow">Investigación en curso · Gestión Informática · Semillero Sentir Digital</div>
+          <h1>
+            Sistema de Gestión Deportivo
+            <span class="accent-line">Club Warriors TKD · El Espinal — Tolima</span>
+          </h1>
+          <div class="meta">
+            <span><span class="mark"></span>Investigación Aplicada</span>
+            <span><span class="mark"></span>Metodología XP</span>
+            <span><span class="mark"></span>Visión por Computadora</span>
+          </div>
+          <div class="presenters">
+            <span class="presenters-label">Presentadores</span>
+            <span class="presenter-name">Cristian Camilo Rodríguez Montealegre</span>
+            <span class="presenter-sep">·</span>
+            <span class="presenter-name">Yurany Valentina Alvarez Alturo</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ========== MAIN GRID ========== -->
+    <main class="main">
+
+      <!-- ===== COLUMN 1 — Sections 1–3 ===== -->
+      <div class="main-col">
+
+      <!-- ===== SECTION 1 — Descripción ===== -->
+      <section class="card span-2 accent-left">
+        <span class="numeral">01</span>
+        <div class="badge"><span class="num">01</span><span class="tick"></span></div>
+        <div class="card-header">
+          <div class="icon"><i data-lucide="monitor"></i></div>
+          <div class="card-title">Descripción<small>Planteamiento del problema</small></div>
+          <span class="tag">Contexto</span>
+        </div>
+
+        <p class="lead">
+          El <strong>Club Warriors TKD</strong> (El Espinal — Tolima) opera de forma
+          <strong>manual y descentralizada</strong>: inscripciones en papel, hojas de vida
+          físicas que se extravían, sin control de asistencia ni evaluación técnica objetiva,
+          y comunicación solo por WhatsApp. Resultado: <strong>pérdida de información</strong>,
+          seguimiento deficiente y baja respuesta administrativa.
+        </p>
+        <ul class="feature-list">
+          <li>Inscripciones en papel</li>
+          <li>Hojas de vida sin respaldo digital</li>
+          <li>Sin control de asistencia</li>
+          <li>Comunicación solo por WhatsApp</li>
+          <li>Pérdida de información</li>
+          <li>Sin evaluación técnica objetiva</li>
+        </ul>
+
+        <div class="flow">
+          <div class="step">Manual</div>
+          <span class="arrow">/</span>
+          <div class="step">Descentralizado</div>
+          <span class="arrow">/</span>
+          <div class="step">Sin Trazabilidad</div>
+          <span class="arrow">/</span>
+          <div class="step">Necesidad Digital</div>
+        </div>
+      </section>
+
+      <!-- ===== SECTION 2 — Justificación ===== -->
+      <section class="card span-2 surface-alt">
+        <span class="numeral">02</span>
+        <div class="badge"><span class="num">02</span><span class="tick"></span></div>
+        <div class="card-header">
+          <div class="icon"><i data-lucide="scale"></i></div>
+          <div class="card-title">Justificación<small>De manual a digital</small></div>
+          <span class="tag">Antes / Después</span>
+        </div>
+
+        <div class="ba-grid">
+          <div class="ba-col before">
+            <span class="tagline">Punto de partida</span>
+            <h4><i data-lucide="file-x" style="width:20px;height:20px;"></i> Antes — Manual</h4>
+            <ul>
+              <li>Uso de papel</li>
+              <li>Pérdida de información</li>
+              <li>Sin control de asistencia</li>
+              <li>Comunicación limitada</li>
+              <li>Sin seguimiento deportivo</li>
+            </ul>
+          </div>
+          <div class="ba-col after">
+            <span class="tagline">Transformación</span>
+            <h4><i data-lucide="check-circle-2" style="width:20px;height:20px;"></i> Después — Digital</h4>
+            <ul>
+              <li>Información centralizada</li>
+              <li>Control automático</li>
+              <li>Reportes en tiempo real</li>
+              <li>Mejor comunicación</li>
+              <li>Seguimiento del rendimiento</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="ba-stats">
+          <div class="ba-stat">
+            <strong>30 → 2 min</strong>
+            <span class="ba-stat-label">Inscripción digitalizada</span>
+          </div>
+          <div class="ba-stat">
+            <strong>96 – 98 %</strong>
+            <span class="ba-stat-label">Precisión ML + sensores en patadas</span>
+          </div>
+          <div class="ba-stat">
+            <strong>44 %</strong>
+            <span class="ba-stat-label">Rondas IVR con fallo revertido</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SECTION 3 — Objetivos ===== -->
+      <section class="card span-2 accent-left surface-warm">
+        <span class="numeral">03</span>
+        <div class="badge"><span class="num">03</span><span class="tick"></span></div>
+        <div class="card-header">
+          <div class="icon"><i data-lucide="target"></i></div>
+          <div class="card-title">Objetivos<small>General y específicos</small></div>
+          <span class="tag">Alcance</span>
+        </div>
+
+        <div class="obj-block">
+          <div class="obj-label">General</div>
+          <p class="obj-general-text">
+            Desarrollar una aplicación web para inscripciones, rutinas y evaluación
+            técnica de patadas básicas por análisis de video en el Club Warriors TKD
+            (El Espinal – Tolima).
+          </p>
+        </div>
+
+        <div class="obj-block">
+          <div class="obj-label">Específicos</div>
+          <ol class="obj-list">
+          <li>Analizar los bloques del sistema —personas, datos, procesos, redes y tecnología— como base de la gestión del club.</li>
+          <li>Programar la app web con Django para asegurar robustez y escalabilidad.</li>
+          <li>Integrar el módulo de evaluación técnica vía visión por computadora (MediaPipe, OpenCV): ángulos, altura y velocidad.</li>
+          <li>Probar el sistema con usuarios reales: funcionalidad, usabilidad y aporte a procesos internos.</li>
+          </ol>
+        </div>
+      </section>
+
+      </div><!-- /.main-col 1 -->
+
+      <!-- ===== COLUMN 2 — Sections 4–5 ===== -->
+      <div class="main-col">
+
+      <!-- ===== SECTION 4 — Marco Teórico ===== -->
+      <section class="card span-2">
+        <span class="numeral">04</span>
+        <div class="badge"><span class="num">04</span><span class="tick"></span></div>
+        <div class="card-header">
+          <div class="icon"><i data-lucide="book-open"></i></div>
+          <div class="card-title">Marco Teórico<small>Antecedentes · Bases teóricas · Bases legales</small></div>
+          <span class="tag">Bases</span>
+        </div>
+
+        <div class="indicators-label">Antecedentes</div>
+        <div class="antecedentes">
+          <div class="antecedente-card">
+            <span class="ant-title">Cahyo Santoso et al. (2023)</span>
+            <span class="ant-tech">Entrenamiento independiente de TKD · MediaPipe + Pose 3D + Machine Learning. Aporta bases para evaluar técnicamente las patadas.</span>
+          </div>
+          <div class="antecedente-card">
+            <span class="ant-title">IA aplicada al Taekwondo</span>
+            <span class="ant-tech">IA · Big Data · Visión por computadora · Reconstrucción 3D. Respalda el análisis automático de movimientos.</span>
+          </div>
+          <div class="antecedente-card">
+            <span class="ant-title">Sistema web académico</span>
+            <span class="ant-tech">Django · Python · Metodología XP. Referencia metodológica y tecnológica directa del proyecto.</span>
+          </div>
+        </div>
+
+        <div class="indicators-label">Bases Teóricas</div>
+        <div class="topics">
+          <div class="topic-chip"><strong>Visión Computadora</strong>MediaPipe · OpenCV · Pose estimation · Análisis de video</div>
+          <div class="topic-chip"><strong>Aplicación Web</strong>Django · Python · PostgreSQL · Cliente-servidor</div>
+          <div class="topic-chip"><strong>Sist. Información</strong>Personas · Datos · Procesos · Redes · Tecnología</div>
+          <div class="topic-chip"><strong>Iniciación Deportiva</strong>Formación técnica · Pedagogía del TKD</div>
+        </div>
+
+        <div class="indicators-label">Bases Legales</div>
+        <div class="indicators">
+          <div class="indicator"><span class="mark"></span>Ley 1581/2012 · Habeas Data</div>
+          <div class="indicator"><span class="mark"></span>Ley 1273/2009 · Delitos Inf.</div>
+          <div class="indicator"><span class="mark"></span>Ley 181/1995 · Deporte</div>
+          <div class="indicator"><span class="mark"></span>ISO 27001 · Seguridad</div>
+        </div>
+      </section>
+
+      <!-- ===== SECTION 5 — Metodología ===== -->
+      <section class="card span-2 accent-left surface-alt">
+        <span class="numeral">05</span>
+        <div class="badge"><span class="num">05</span><span class="tick"></span></div>
+        <div class="card-header">
+          <div class="icon"><i data-lucide="settings"></i></div>
+          <div class="card-title">Metodología<small>Investigación y Desarrollo — XP</small></div>
+          <span class="tag">Enfoque</span>
+        </div>
+
+        <div class="meth-grid">
+          <!-- Metodología de Investigación -->
+          <div class="meth-block">
+            <div class="meth-block-label">Metodología de Investigación</div>
+            <div class="meth-info">
+              <p><strong style="color:var(--gold);">Tipo:</strong> aplicada · enfoque mixto · alcance exploratorio.</p>
+              <p><strong style="color:var(--gold);">Técnicas:</strong> Observación · Entrevistas · Encuestas digitales · Grupo focal.</p>
+              <div class="pop">
+                <div class="pill"><strong>26</strong><span>Población</span></div>
+                <div class="pill"><strong>13</strong><span>Muestra</span></div>
+              </div>
+              <div class="muestra-detail">
+                <div class="seg"><strong>1</strong>Entrenador</div>
+                <div class="seg"><strong>6</strong>Acudientes</div>
+                <div class="seg"><strong>6</strong>Estudiantes 13+</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Metodología de Desarrollo -->
+          <div class="meth-block">
+            <div class="meth-block-label">Metodología de Desarrollo</div>
+            <p class="meth-dev-intro">
+              Se adoptó <strong>XP (eXtreme Programming)</strong>, conforme al artículo <em>«Metodologías ágiles para el desarrollo de software: XP»</em>.
+            </p>
+            <div class="xp-principles-label">Por qué XP</div>
+            <div class="xp-rationale">
+              <span class="why-chip">Flexibilidad</span>
+              <span class="why-chip">Adaptabilidad</span>
+              <span class="why-chip">Riesgo técnico alto</span>
+              <span class="why-chip">Cliente participativo</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fases de Desarrollo XP -->
+        <div class="meth-block phases-block">
+          <div class="meth-block-label">Fases de Desarrollo XP</div>
+          <div class="xp-phases">
+            <div class="xp-phase-card">
+              <div class="xp-phase-head">
+                <span class="phase-num">01</span>
+                <span class="phase-label">Planeación</span>
+              </div>
+              <ul class="xp-phase-bullets">
+                <li>Recolección de requerimientos</li>
+                <li>Análisis de información</li>
+                <li>Alcance y funcionalidades</li>
+              </ul>
+            </div>
+            <div class="xp-phase-card">
+              <div class="xp-phase-head">
+                <span class="phase-num">02</span>
+                <span class="phase-label">Diseño</span>
+              </div>
+              <ul class="xp-phase-bullets">
+                <li>Prototipado de interfaces</li>
+                <li>Diseño de BD (tablas, relaciones, campos)</li>
+                <li>Arquitectura del sistema</li>
+              </ul>
+            </div>
+            <div class="xp-phase-card completed">
+              <div class="xp-phase-head">
+                <span class="phase-num">03</span>
+                <span class="phase-label">Codificación</span>
+              </div>
+              <ul class="xp-phase-bullets">
+                <li>Desarrollo de módulos</li>
+                <li>Módulo de evaluación técnica</li>
+                <li>Backend y frontend</li>
+              </ul>
+            </div>
+            <div class="xp-phase-card completed">
+              <div class="xp-phase-head">
+                <span class="phase-num">04</span>
+                <span class="phase-label">Pruebas</span>
+              </div>
+              <ul class="xp-phase-bullets">
+                <li>Pruebas iterativas de módulos</li>
+                <li>Validación con usuarios reales</li>
+                <li>Corrección de fallos</li>
+              </ul>
+            </div>
+            <div class="xp-phase-card">
+              <div class="xp-phase-head">
+                <span class="phase-num">05</span>
+                <span class="phase-label">Implementación</span>
+              </div>
+              <ul class="xp-phase-bullets">
+                <li>Despliegue en producción</li>
+                <li>Migración inicial de datos</li>
+                <li>Configuración del entorno</li>
+              </ul>
+            </div>
+            <div class="xp-phase-card">
+              <div class="xp-phase-head">
+                <span class="phase-num">06</span>
+                <span class="phase-label">Mantenimiento</span>
+              </div>
+              <ul class="xp-phase-bullets">
+                <li>Manual de usuario</li>
+                <li>Documentación técnica</li>
+                <li>Mejoras y corrección de errores</li>
+              </ul>
+            </div>
+            <div class="xp-phase-card">
+              <div class="xp-phase-head">
+                <span class="phase-num">07</span>
+                <span class="phase-label">Cierre</span>
+              </div>
+              <ul class="xp-phase-bullets">
+                <li>Retrospectiva final</li>
+                <li>Entrega al cliente</li>
+                <li>Validación de objetivos</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status note — current project progress -->
+        <div class="meth-status">
+          <div class="status-icon"><i data-lucide="info"></i></div>
+          <div>
+            <div class="status-tag">Avance actual</div>
+            <p>
+              El proyecto avanzó solo en <strong>Codificación</strong> y <strong>Pruebas</strong>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      </div><!-- /.main-col 2 -->
+
+      <!-- ===== COLUMN 3 — Sections 6–7 ===== -->
+      <div class="main-col">
+
+      <!-- ===== SECTION 6 — Resultados ===== -->
+      <section class="card span-2">
+        <span class="numeral">06</span>
+        <div class="badge"><span class="num">06</span><span class="tick"></span></div>
+        <div class="card-header">
+          <div class="icon"><i data-lucide="bar-chart-2"></i></div>
+          <div class="card-title">Resultados Esperados<small>Impacto y beneficios</small></div>
+          <span class="tag">Resultados</span>
+        </div>
+
+        <div class="results-shots">
+          <figure>
+            <img src="./extracted_images/panel-de-control-imagen.png"
+                 alt="Panel de control del sistema" />
+            <figcaption>Panel de Control</figcaption>
+          </figure>
+          <figure>
+            <img src="./extracted_images/modulo-evaluacion-tecnica-imagen.png"
+                 alt="Módulo de evaluación técnica" />
+            <figcaption>Módulo de Evaluación Técnica</figcaption>
+          </figure>
+        </div>
+
+        <div class="results-grid">
+          <div>
+            <h4><i data-lucide="trophy" style="width:18px;height:18px;color:var(--gold);"></i> Avances</h4>
+            <ul>
+              <li>Diseño conceptual completado</li>
+              <li>Seis módulos definidos</li>
+              <li>Necesidades del club identificadas</li>
+              <li>Prioridades: asistencia, seguimiento y reportes</li>
+            </ul>
+          </div>
+          <div>
+            <h4><i data-lucide="sparkles" style="width:18px;height:18px;color:var(--gold);"></i> Beneficios</h4>
+            <ul>
+              <li>Ahorro de tiempo administrativo</li>
+              <li>Datos centralizados</li>
+              <li>Seguimiento deportivo objetivo</li>
+              <li>Evaluación técnica: ángulo, altura, velocidad</li>
+              <li>Modelo replicable en otros clubes</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SECTION 7 — Referencias ===== -->
+      <section class="card span-2 surface-alt accent-left">
+        <span class="numeral">07</span>
+        <div class="badge"><span class="num">07</span><span class="tick"></span></div>
+        <div class="card-header">
+          <div class="icon"><i data-lucide="book-marked"></i></div>
+          <div class="card-title">Referencias<small>Bibliografía consultada</small></div>
+          <span class="tag">APA</span>
+        </div>
+
+        <ol class="refs-list">
+          <li>Cahyo Santoso, B., Santoso, H., &amp; Sandjaya, J. (2023). <em>Development Of Independent Taekwondo Training Machine Learning With 3D Pose Model Mediapipe</em>. Universitas Pradita. Tangerang: Sinkron: Jurnal dan Penelitian Teknik Informatika. doi: <a href="https://doi.org/10.33395/sinkron.v8i3.12571">https://doi.org/10.33395/sinkron.v8i3.12571</a></li>
+          <li>Ceballos Bernal, E. A., &amp; Bezerra Rodrigues, D. (2024). <em>Iniciación deportiva en el taekwondo</em>. Universidad de Cundinamarca, Ciencias del Deporte y la Educación Física. Fusagasugá: Editorial Universidad de Cundinamarca. Recuperado el 13 de Octubre de 2025, de <a href="https://repositorioctei.ucundinamarca.edu.co/cgi/viewcontent.cgi?article=1004&amp;context=deportes">repositorioctei.ucundinamarca.edu.co</a></li>
+          <li>Haro Sarango, A. F., Chisag Pallmay, E. R., Ruiz Sarzosa, J. P., &amp; Caicedo Pozo, J. E. (2024). <em>Tipos y clasificación de las investigaciones</em>. Asunción: LATAM Revista Latinoamericana de Ciencias Sociales y Humanidades. doi: <a href="https://doi.org/10.56712/latam.v5i2.1927">https://doi.org/10.56712/latam.v5i2.1927</a></li>
+          <li>Letelier, P., &amp; Penadés, C. (Junio de 2006). <em>Metodologías ágiles para el desarrollo de software: eXtreme Programming (XP)</em>. Universidad Politécnica de Valencia (UPV). Recuperado el 17 de Octubre de 2025, de Cyta.com: <a href="http://www.cyta.com.ar/ta0502/v5n2a1.htm">cyta.com.ar/ta0502/v5n2a1.htm</a></li>
+          <li>Software Django Fundación y contribuyentes individuales. (2025). <em>Conoce a Django</em>. Recuperado.</li>
+        </ol>
+      </section>
+
+      </div><!-- /.main-col 3 -->
+
+    </main>
+
+    <!-- ========== FOOTER ========== -->
+    <footer class="footer">
+      <div class="quote-leader">
+        <span class="rule"></span>
+        <span class="dash">— · —</span>
+        <span class="rule"></span>
+      </div>
+      <p class="quote">
+        Organización, disciplina y <strong>tecnología</strong> para formar campeones
+        dentro y fuera del tatami.
+      </p>
+
+      <div class="logos">
+        <div class="logo-pill"><img class="logo-uniespinal" src="./extracted_images/uniespinal-logo.png" alt="Uniespinal" /></div>
+        <div class="logo-pill"><img class="logo-sentir" src="./extracted_images/sentir-digital-logo.png" alt="Sentir Digital" /></div>
+        <div class="logo-pill"><img class="logo-redcolsi" src="./extracted_images/semilleros-redcolsi-logo.png" alt="RedCOLSI" /></div>
+        <div class="logo-pill"><img class="logo-region" src="./extracted_images/semilleros-construyendo-region-logo.png" alt="Construyendo Región" /></div>
+      </div>
+    </footer>
+
+  </div>
+</div>
+
+<script>
+  if (window.lucide) lucide.createIcons();
+
+  const stage  = document.getElementById('stage');
+  const poster = document.getElementById('poster');
+  // Logical canvas matches the printed banner's 90 x 120 cm (3:4) aspect ratio.
+  const POSTER_W = 1440;
+  const POSTER_H = 1920;
+  // Physical print size in millimetres — used to lock the PDF to exact 90 x 120 cm.
+  const PRINT_W_MM = 900;
+  const PRINT_H_MM = 1200;
+
+  // Fit each main-col to the available height of .main, in both directions:
+  //   - if a column overflows, scale DOWN so cards aren't clipped
+  //   - if a column under-fills, scale UP so it consumes the empty space
+  //     and text reads larger
+  // Mechanic: set the column's layout width to cellW/s so that after applying
+  // transform: scale(s) the column visually returns to its grid-cell width.
+  // Uses offsetWidth/clientHeight (layout units, unaffected by parent CSS transforms).
+  // We iterate because narrowing the layout width re-wraps text and shifts
+  // scrollHeight, so a single pass overshoots; 3 passes converge well.
+  function fitMainCols() {
+    const mainEl = poster.querySelector('.main');
+    if (!mainEl) return;
+    const cols = mainEl.querySelectorAll('.main-col');
+    // Reset before measuring so we read natural (unscaled) dimensions.
+    cols.forEach(col => {
+      col.style.transform = 'none';
+      col.style.width = '';
+    });
+    const availH = mainEl.clientHeight
+      - parseFloat(getComputedStyle(mainEl).paddingTop)
+      - parseFloat(getComputedStyle(mainEl).paddingBottom);
+    if (availH <= 0) return;
+    cols.forEach(col => {
+      const cellW = col.offsetWidth; // layout width — ignores ancestor transforms
+      if (cellW <= 0) return;
+      // Iterate on the layout width directly so visual_width = layout_width
+      // * (cellW/layout_width) = cellW *exactly* — any residual error lands
+      // on the height (small bottom gap) instead of the width (right-edge
+      // clipping). Aim: pick layout_width so scrollHeight(layout_width)
+      // satisfies (scrollHeight / availH) == (layout_width / cellW), i.e.
+      // layout aspect ratio matches the cell aspect ratio.
+      // Damped fixed-point iteration: layoutW_next = natural * cellW / availH.
+      // With raw step, text rewrap creates step changes in scrollHeight that can
+      // make layoutW oscillate (especially in short columns like col 1). Damping
+      // 0.5 averages each step with the previous to converge cleanly.
+      let layoutW = cellW;
+      for (let i = 0; i < 14; i++) {
+        col.style.width = layoutW + 'px';
+        // Reading scrollHeight forces a synchronous reflow at the new width.
+        const natural = col.scrollHeight;
+        if (natural <= 0) break;
+        const target = natural * cellW / availH;
+        if (Math.abs(target - layoutW) < 0.4) { layoutW = target; break; }
+        layoutW = layoutW + 0.5 * (target - layoutW);
+      }
+      // Final exact-fit: measure scrollHeight at the current (last-iterated) width
+      // WITHOUT changing width afterward. visual_height = scrollHeight * scale,
+      // so scale = availH / scrollHeight guarantees visual_height == availH exactly,
+      // closing any residual blank gap below the column's last card.
+      // visual_width = layoutW * scale; iteration converges this toward cellW.
+      col.style.width = layoutW + 'px';
+      const finalH = col.scrollHeight;
+      const scale = finalH > 0 ? (availH / finalH) : (cellW / layoutW);
+      col.style.transformOrigin = 'top left';
+      col.style.transform = `scale(${scale})`;
+    });
+  }
+
+  function fitPoster() {
+    const padding = 32;
+    const availH = window.innerHeight - padding;
+    const availW = window.innerWidth  - padding;
+    const scale = Math.min(availH / POSTER_H, availW / POSTER_W);
+    poster.style.transform = `scale(${scale})`;
+    // Safety net: if any column overflows the available canvas height,
+    // scale only that column down so its content isn't clipped by
+    // .poster { overflow: hidden }. Columns that already fit are left alone.
+    fitMainCols();
+    const actualH = poster.offsetHeight || POSTER_H;
+    stage.style.minHeight  = (actualH * scale + padding) + 'px';
+    stage.style.height     = (actualH * scale + padding) + 'px';
+    poster.style.marginBottom = `-${actualH * (1 - scale)}px`;
+    poster.style.marginRight  = `-${POSTER_W * (1 - scale)}px`;
+  }
+  window.addEventListener('load', fitPoster);
+  window.addEventListener('resize', fitPoster);
+  fitPoster();
+  // After web fonts settle, recompute column auto-fit (font metrics affect heights).
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => { fitPoster(); });
+  }
+  // Refit once all images load (image dimensions affect column height).
+  poster.querySelectorAll('img').forEach(img => {
+    if (!img.complete) img.addEventListener('load', () => fitPoster(), { once: true });
+  });
+
+  /* -------- Download as PDF (max quality) -------- */
+  const downloadBtn    = document.getElementById('downloadBtn');
+  const downloadLabel  = document.getElementById('downloadLabel');
+
+  // Fetch an image URL and return a base64 data URI.
+  // Tries fetch() first, falls back to XMLHttpRequest (helps on some file:// cases).
+  async function imageToDataURL(src) {
+    const toDataURL = (blob) => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload  = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('FileReader error'));
+      reader.readAsDataURL(blob);
+    });
+    try {
+      const res = await fetch(src, { mode: 'cors', cache: 'force-cache' });
+      if (!res.ok && res.status !== 0) throw new Error('HTTP ' + res.status);
+      return await toDataURL(await res.blob());
+    } catch (_) {
+      return await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', src, true);
+        xhr.responseType = 'blob';
+        xhr.onload = () => {
+          if ((xhr.status >= 200 && xhr.status < 300) || xhr.status === 0) {
+            toDataURL(xhr.response).then(resolve, reject);
+          } else {
+            reject(new Error('XHR ' + xhr.status));
+          }
+        };
+        xhr.onerror = () => reject(new Error('XHR network error'));
+        xhr.send();
+      });
+    }
+  }
+
+  // Swap every <img> in el to a data URI; returns a map for restoration.
+  async function inlineImages(el) {
+    const originals = new Map();
+    const imgs = Array.from(el.querySelectorAll('img'));
+    await Promise.all(imgs.map(async (img) => {
+      if (!img.src || img.src.startsWith('data:')) return;
+      try {
+        const dataUrl = await imageToDataURL(img.src);
+        originals.set(img, img.src);
+        await new Promise((resolve) => {
+          const done = () => { img.removeEventListener('load', done); img.removeEventListener('error', done); resolve(); };
+          img.addEventListener('load', done);
+          img.addEventListener('error', done);
+          img.src = dataUrl;
+        });
+      } catch (e) {
+        console.warn('Could not inline image:', img.src, e);
+      }
+    }));
+    return originals;
+  }
+
+  function restoreImages(originals) {
+    originals.forEach((src, img) => { img.src = src; });
+  }
+
+  downloadBtn.addEventListener('click', async () => {
+    if (downloadBtn.disabled) return;
+    downloadBtn.disabled = true;
+    const originalLabel = downloadLabel.textContent;
+    downloadLabel.textContent = 'Preparando...';
+
+    const prevTransform    = poster.style.transform;
+    const prevMarginBottom = poster.style.marginBottom;
+    const prevMarginRight  = poster.style.marginRight;
+    const prevBodyOverflow = document.body.style.overflow;
+
+    poster.style.transform    = 'none';
+    poster.style.marginBottom = '0';
+    poster.style.marginRight  = '0';
+    document.body.style.overflow = 'hidden';
+    poster.classList.add('pdf-mode');
+
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if (document.fonts && document.fonts.ready) {
+      try { await document.fonts.ready; } catch (_) {}
+    }
+    // Recompute the column auto-fit now that pdf-mode styles (e.g. logo sizes) are applied.
+    fitMainCols();
+    await new Promise(r => requestAnimationFrame(r));
+
+    let inlined = null;
+    try {
+      downloadLabel.textContent = 'Procesando imágenes...';
+      inlined = await inlineImages(poster);
+
+      downloadLabel.textContent = 'Renderizando...';
+      const posterW = POSTER_W;
+      const posterH = POSTER_H;
+
+      // scale 2 -> 2880x3840 raster, ~80 DPI at the printed 90x120 cm page,
+      // which is the sweet spot for large-format banner output and stays well
+      // within the per-canvas pixel budget browsers will rasterise cleanly.
+      const canvas = await html2canvas(poster, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: '#ffffff',
+        logging: false,
+        letterRendering: true,
+        imageTimeout: 20000,
+        width:  posterW,
+        height: posterH,
+        windowWidth:  posterW,
+        windowHeight: posterH
+      });
+
+      downloadLabel.textContent = 'Creando PDF...';
+      // JPEG at high quality keeps the embedded image small and avoids the
+      // huge-PNG corruption path that produces the multicolor speckling.
+      const imgData = canvas.toDataURL('image/jpeg', 0.95);
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: [PRINT_W_MM, PRINT_H_MM],
+        compress: true
+      });
+
+      pdf.addImage(imgData, 'JPEG', 0, 0, PRINT_W_MM, PRINT_H_MM, undefined, 'SLOW');
+      pdf.save('warriors-tkd-banner-90x120cm.pdf');
+    } catch (err) {
+      console.error(err);
+      const msg = (err && err.message ? err.message : String(err));
+      const hint = /Tainted|tainted|cross-origin|CORS/i.test(msg)
+        ? '\n\nSugerencia: sirve este archivo desde un servidor local (p. ej. "npx serve" o la extensión Live Server de VSCode) para permitir la lectura de las imágenes.'
+        : '';
+      alert('Error al generar el PDF: ' + msg + hint);
+    } finally {
+      if (inlined) restoreImages(inlined);
+      poster.classList.remove('pdf-mode');
+      poster.style.transform    = prevTransform;
+      poster.style.marginBottom = prevMarginBottom;
+      poster.style.marginRight  = prevMarginRight;
+      document.body.style.overflow = prevBodyOverflow;
+      fitPoster();
+      downloadBtn.disabled = false;
+      downloadLabel.textContent = originalLabel;
+    }
+  });
+</script>
+</body>
+</html>
