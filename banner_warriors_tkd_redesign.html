@@ -279,6 +279,19 @@
     font-size: 15px;
   }
 
+  .header .project-info {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-size: 13px;
+    color: var(--muted-strong);
+  }
+  .header .project-info .info-item strong {
+    color: var(--crimson);
+    font-weight: 600;
+  }
+
   /* ---------- MAIN GRID — three parallel columns of cards ---------- */
   .main {
     position: relative;
@@ -286,23 +299,16 @@
     min-height: 0;
     padding: 3px 6px 3px;
     display: grid;
-    /* minmax(0, 1fr) — not plain 1fr — so the tracks DON'T grow to fit
-       oversized item boxes. fitMainCols() sets per-col widths larger than
-       a track when it scales a column down; a plain 1fr (= minmax(auto,
-       1fr)) would inflate that track to match, leaving empty track space
-       beside the visually scaled column and looking like a big inter-col
-       gap. minmax(0,1fr) locks the tracks at equal 1/3 splits. */
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: start;
-    gap: 2px;
+    align-items: stretch;
+    gap: 0;
     z-index: 2;
     overflow: hidden;
   }
   .main-col {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 3px;
+    gap: 0;
     min-width: 0;
   }
 
@@ -322,16 +328,7 @@
 
   /* Faint oversize numeral watermark */
   .card .numeral {
-    position: absolute;
-    top: -22px;
-    right: -8px;
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 130px;
-    line-height: 1;
-    color: rgba(31,28,24,0.045);
-    pointer-events: none;
-    user-select: none;
-    z-index: 0;
+    display: none;
   }
 
   .card.span-2 { grid-column: 1 / -1; }
@@ -343,9 +340,10 @@
     left: -1px;
     height: 22px;
     min-width: 52px;
-    padding: 0 16px 0 14px;
-    background: var(--crimson);
-    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+    padding: 0 18px 0 16px;
+    background: transparent;
+    border: none;
+    clip-path: none;
     color: var(--ink-light);
     font-family: 'Bebas Neue', sans-serif;
     font-size: 16px;
@@ -355,16 +353,18 @@
     justify-content: flex-start;
     gap: 7px;
     z-index: 3;
+    box-shadow: none;
   }
-  .badge .num { font-size: 18px; color: var(--ink-light); line-height: 1; }
-  .badge .tick { width: 7px; height: 2px; background: var(--gold); }
+  .badge .num { font-size: 20px; color: var(--crimson); line-height: 1; font-weight: 400; }
+  .badge .tick { width: 7px; height: 2px; background: var(--crimson); }
 
   .card-header {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin: 24px 0 6px;
+    gap: 18px;
+    margin: 32px 0 6px;
     padding-top: 0;
+    padding-left: 60px;
   }
 
   .card-header .icon {
@@ -1333,10 +1333,11 @@
   /* ---------- FOOTER ---------- */
   .footer {
     position: relative;
-    padding: 6px 50px 8px;
+    padding: 8px 50px 8px;
     background: var(--bg-deep);
     border-top: 1px solid var(--border);
     z-index: 2;
+    flex-shrink: 0;
   }
 
   .quote-leader {
@@ -1400,42 +1401,38 @@
     flex-wrap: wrap;
     justify-content: center;
     align-items: center;
-    gap: 8px;
+    gap: 14px 20px;
   }
   .logos .logo-pill {
     background: rgba(31,28,24,0.04);
     border: 1px solid var(--border);
-    padding: 4px 7px;
+    padding: 6px 10px;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 170px;
-    height: 56px;
-    border-radius: 2px;
+    width: 200px;
+    height: 78px;
+    border-radius: 3px;
   }
   .logos img {
     object-fit: contain;
     display: block;
     filter: grayscale(15%);
+    max-height: 62px;
+    width: auto;
+    height: auto;
   }
   .logos img.logo-uniespinal {
-    max-width: 155px;
-    height: auto;
-    max-height: 48px;
+    max-height: 62px;
   }
   .logos img.logo-sentir {
-    max-width: 130px;
-    max-height: 42px;
+    max-height: 60px;
   }
   .logos img.logo-redcolsi {
-    max-width: 155px;
-    height: auto;
-    max-height: 48px;
+    max-height: 62px;
   }
   .logos img.logo-region {
-    max-width: 155px;
-    height: auto;
-    max-height: 48px;
+    max-height: 62px;
   }
 
   /* Keep card content above the faint numeral watermark */
@@ -1490,29 +1487,30 @@
   @media print {
     .download-btn { display: none; }
     .logos {
-      gap: 8px;
+      gap: 12px 18px;
     }
     .logos .logo-pill {
-      width: 140px;
-      height: 60px;
-      padding: 4px 6px;
+      width: 185px;
+      height: 75px;
+      padding: 5px 8px;
       overflow: hidden;
     }
+    .logos img {
+      max-height: 58px;
+      width: auto;
+      height: auto;
+    }
     .logos img.logo-uniespinal {
-      width: 130px;
-      max-height: 50px;
+      max-height: 58px;
     }
     .logos img.logo-sentir {
-      max-width: 110px;
-      max-height: 42px;
+      max-height: 56px;
     }
     .logos img.logo-redcolsi {
-      width: 130px;
-      max-height: 50px;
+      max-height: 58px;
     }
     .logos img.logo-region {
-      width: 130px;
-      max-height: 50px;
+      max-height: 58px;
     }
   }
 
@@ -1538,26 +1536,27 @@
   }
 
   .pdf-mode .logos .logo-pill {
-    width: 120px;
-    height: 85px;
-    padding: 4px 6px;
+    width: 200px;
+    height: 78px;
+    padding: 6px 10px;
     overflow: hidden;
   }
+  .pdf-mode .logos img {
+    max-height: 62px;
+    width: auto;
+    height: auto;
+  }
   .pdf-mode .logos img.logo-uniespinal {
-    width: 110px;
-    max-height: 75px;
+    max-height: 62px;
   }
   .pdf-mode .logos img.logo-sentir {
-    max-width: 95px;
-    max-height: 65px;
+    max-height: 60px;
   }
   .pdf-mode .logos img.logo-redcolsi {
-    width: 110px;
-    max-height: 75px;
+    max-height: 62px;
   }
   .pdf-mode .logos img.logo-region {
-    width: 110px;
-    max-height: 75px;
+    max-height: 62px;
   }
 
   /* ---------- Non-first-column compaction overrides ----------
@@ -1573,12 +1572,15 @@
   .main > .main-col + .main-col .card {
     padding: 4px 14px 6px 16px;
   }
-  .main > .main-col + .main-col .card-header {
-    margin: 22px 0 5px;
+  .main > .main-col:first-child .card:first-child .card-header {
+    margin: 20px 0 6px;
+  }
+
+  .main > .main-col:first-child .card:first-child ~ .card .card-header {
+    margin: 32px 0 6px;
   }
   .main > .main-col + .main-col .card .numeral {
     font-size: 110px;
-    top: -18px;
   }
 
   /* Section 5 — Metodología */
@@ -1684,10 +1686,17 @@
             <span><span class="mark"></span>Visión por Computadora</span>
           </div>
           <div class="presenters">
-            <span class="presenters-label">Presentadores</span>
+            <span class="presenters-label">Ponentes</span>
             <span class="presenter-name">Cristian Camilo Rodríguez Montealegre</span>
             <span class="presenter-sep">·</span>
             <span class="presenter-name">Yurany Valentina Alvarez Alturo</span>
+          </div>
+          <div class="project-info">
+            <span class="info-item"><strong>Director del proyecto:</strong> Ing. Juan David Díaz Valencia</span>
+            <span class="info-item"><strong>Semillero:</strong> Sentir Digital</span>
+            <span class="info-item"><strong>Programa Académico:</strong> Ingeniería y ciencias agroindustriales</span>
+            <span class="info-item"><strong>Nivel de Formación:</strong> Tecnología en Gestión Informática</span>
+            <span class="info-item"><strong>Universidad:</strong> Instituto Universitario de El Espinal</span>
           </div>
         </div>
       </div>
@@ -1705,8 +1714,7 @@
         <div class="badge"><span class="num">01</span><span class="tick"></span></div>
         <div class="card-header">
           <div class="icon"><i data-lucide="monitor"></i></div>
-          <div class="card-title">Descripción<small>Planteamiento del problema</small></div>
-          <span class="tag">Contexto</span>
+          <div class="card-title">Planteamiento del problema</div>
         </div>
 
         <p class="lead">
@@ -1742,9 +1750,8 @@
         <div class="badge"><span class="num">02</span><span class="tick"></span></div>
         <div class="card-header">
           <div class="icon"><i data-lucide="scale"></i></div>
-          <div class="card-title">Justificación<small>De manual a digital</small></div>
-          <span class="tag">Antes / Después</span>
-        </div>
+          <div class="card-title">Justificación</div>
+                  </div>
 
         <div class="ba-grid">
           <div class="ba-col before">
@@ -1793,8 +1800,7 @@
         <div class="badge"><span class="num">03</span><span class="tick"></span></div>
         <div class="card-header">
           <div class="icon"><i data-lucide="target"></i></div>
-          <div class="card-title">Objetivos<small>General y específicos</small></div>
-          <span class="tag">Alcance</span>
+          <div class="card-title">Objetivos</div>
         </div>
 
         <div class="obj-block">
@@ -1828,9 +1834,8 @@
         <div class="badge"><span class="num">04</span><span class="tick"></span></div>
         <div class="card-header">
           <div class="icon"><i data-lucide="book-open"></i></div>
-          <div class="card-title">Marco Teórico<small>Antecedentes · Bases teóricas · Bases legales</small></div>
-          <span class="tag">Bases</span>
-        </div>
+          <div class="card-title">Marco Referencial</div>
+                  </div>
 
         <div class="indicators-label">Antecedentes</div>
         <div class="antecedentes">
@@ -1871,14 +1876,13 @@
         <div class="badge"><span class="num">05</span><span class="tick"></span></div>
         <div class="card-header">
           <div class="icon"><i data-lucide="settings"></i></div>
-          <div class="card-title">Metodología<small>Investigación y Desarrollo — XP</small></div>
-          <span class="tag">Enfoque</span>
-        </div>
+          <div class="card-title">Metodología</div>
+                  </div>
 
         <div class="meth-grid">
           <!-- Metodología de Investigación -->
           <div class="meth-block">
-            <div class="meth-block-label">Metodología de Investigación</div>
+            <div class="meth-block-label">Investigación</div>
             <div class="meth-info">
               <p><strong style="color:var(--gold);">Tipo:</strong> aplicada · enfoque mixto · alcance exploratorio.</p>
               <p><strong style="color:var(--gold);">Técnicas:</strong> Observación · Entrevistas · Encuestas digitales · Grupo focal.</p>
@@ -1896,7 +1900,7 @@
 
           <!-- Metodología de Desarrollo -->
           <div class="meth-block">
-            <div class="meth-block-label">Metodología de Desarrollo</div>
+            <div class="meth-block-label">Desarrollo</div>
             <p class="meth-dev-intro">
               Se adoptó <strong>XP (eXtreme Programming)</strong>, conforme al artículo <em>«Metodologías ágiles para el desarrollo de software: XP»</em>.
             </p>
@@ -2017,9 +2021,8 @@
         <div class="badge"><span class="num">06</span><span class="tick"></span></div>
         <div class="card-header">
           <div class="icon"><i data-lucide="bar-chart-2"></i></div>
-          <div class="card-title">Resultados Esperados<small>Impacto y beneficios</small></div>
-          <span class="tag">Resultados</span>
-        </div>
+          <div class="card-title">Resultados esperados</div>
+                  </div>
 
         <div class="results-shots">
           <figure>
@@ -2063,9 +2066,8 @@
         <div class="badge"><span class="num">07</span><span class="tick"></span></div>
         <div class="card-header">
           <div class="icon"><i data-lucide="book-marked"></i></div>
-          <div class="card-title">Referencias<small>Bibliografía consultada</small></div>
-          <span class="tag">APA</span>
-        </div>
+          <div class="card-title">Referentes bibliográficos</div>
+                  </div>
 
         <ol class="refs-list">
           <li>Cahyo Santoso, B., Santoso, H., &amp; Sandjaya, J. (2023). <em>Development Of Independent Taekwondo Training Machine Learning With 3D Pose Model Mediapipe</em>. Universitas Pradita. Tangerang: Sinkron: Jurnal dan Penelitian Teknik Informatika. doi: <a href="https://doi.org/10.33395/sinkron.v8i3.12571">https://doi.org/10.33395/sinkron.v8i3.12571</a></li>
@@ -2167,7 +2169,10 @@
       // visual_width = layoutW * scale; iteration converges this toward cellW.
       col.style.width = layoutW + 'px';
       const finalH = col.scrollHeight;
-      const scale = finalH > 0 ? (availH / finalH) : (cellW / layoutW);
+      // In pdf-mode, don't scale columns - use natural height to preserve alignment
+      const scale = (finalH > 0 && !poster.classList.contains('pdf-mode'))
+        ? (availH / finalH)
+        : 1;
       col.style.transformOrigin = 'top left';
       col.style.transform = `scale(${scale})`;
     });
