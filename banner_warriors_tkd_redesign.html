@@ -300,7 +300,11 @@
     padding: 3px 6px 3px;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: stretch;
+    /* align-items: start — keep each column at its natural content height so
+       scrollHeight inside fitMainCols() reflects the unfilled content, not the
+       stretched row height. Without this the upscale path never triggers and
+       under-filled columns leave empty space below their last card. */
+    align-items: start;
     gap: 0;
     z-index: 2;
     overflow: hidden;
@@ -340,10 +344,9 @@
     left: -1px;
     height: 22px;
     min-width: 52px;
-    padding: 0 18px 0 16px;
-    background: transparent;
-    border: none;
-    clip-path: none;
+    padding: 0 16px 0 14px;
+    background: var(--crimson);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
     color: var(--ink-light);
     font-family: 'Bebas Neue', sans-serif;
     font-size: 16px;
@@ -353,10 +356,9 @@
     justify-content: flex-start;
     gap: 7px;
     z-index: 3;
-    box-shadow: none;
   }
-  .badge .num { font-size: 20px; color: var(--crimson); line-height: 1; font-weight: 400; }
-  .badge .tick { width: 7px; height: 2px; background: var(--crimson); }
+  .badge .num { font-size: 18px; color: var(--ink-light); line-height: 1; }
+  .badge .tick { width: 7px; height: 2px; background: var(--gold); }
 
   .card-header {
     display: flex;
@@ -2166,10 +2168,7 @@
       // visual_width = layoutW * scale; iteration converges this toward cellW.
       col.style.width = layoutW + 'px';
       const finalH = col.scrollHeight;
-      // In pdf-mode, don't scale columns - use natural height to preserve alignment
-      const scale = (finalH > 0 && !poster.classList.contains('pdf-mode'))
-        ? (availH / finalH)
-        : 1;
+      const scale = finalH > 0 ? (availH / finalH) : 1;
       col.style.transformOrigin = 'top left';
       col.style.transform = `scale(${scale})`;
     });
